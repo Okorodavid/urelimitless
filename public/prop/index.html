@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow" />
 <meta name="description" content="Practise a crypto prop challenge free on your own Bybit demo account. No card needed. Affiliate page: all accounts are simulated." />
 <link rel="icon" href="/favicon.ico" sizes="48x48" />
-<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link id="tab-icon" rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <title>Try a crypto prop challenge free · urelimitless</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -535,14 +535,28 @@ function mountLogoMotion(root, colors, idPrefix) {
     };
 }
 
-const frame = mountLogoMotion(document.getElementById('logo-symbol'), { u: 'currentColor', bot: '#E8B52F', bg: '#1D1B19' }, 'ubot');
-let raf = 0, t0 = performance.now(), pausedAt = 0;
-const tick = now => { frame((now - t0) / 1000); raf = requestAnimationFrame(tick); };
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { pausedAt = performance.now(); cancelAnimationFrame(raf); }
-  else { t0 += performance.now() - pausedAt; raf = requestAnimationFrame(tick); }
-});
-raf = requestAnimationFrame(tick);
+const symbol = document.getElementById('logo-symbol');
+const frame = mountLogoMotion(symbol, { u: 'currentColor', bot: '#E8B52F', bg: '#1D1B19' }, 'ubot');
+const t0 = performance.now();
+const now = () => (performance.now() - t0) / 1000;
+const tick = () => { frame(now()); requestAnimationFrame(tick); };
+requestAnimationFrame(tick);
+// Tab icon: the same loop, redrawn 8 times a second. The bot is drawn 1.5x so it still shows at 16px.
+const icon = document.getElementById('tab-icon');
+const ico = document.querySelector('link[rel=icon][sizes]');
+if (ico) ico.remove();
+const ser = new XMLSerializer();
+setInterval(() => {
+  if (document.hidden) frame(now());
+  const g = symbol.cloneNode(true);
+  g.removeAttribute('id');
+  g.setAttribute('transform', 'translate(8.3,17.7) scale(0.185)');
+  for (const c of g.children) {
+    const tr = c.getAttribute('transform') || '';
+    if (c.tagName === 'g' && tr.includes('rotate(')) c.setAttribute('transform', tr.replace(') ', ') scale(1.5) '));
+  }
+  icon.href = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" color="#EFE6D6"><rect width="64" height="64" rx="14" fill="#1D1B19"/>' + ser.serializeToString(g) + '</svg>');
+}, 125);
 })();
 </script>
 </body>
