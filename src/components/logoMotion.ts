@@ -411,3 +411,36 @@ export function mountLogoMotion(root: SVGGElement, colors: LogoColors, idPrefix:
     drawGlow(t, p)
   }
 }
+
+/**
+ * Plays the symbol in the browser tab icon too: 8 times a second it copies `root` (the <g> that
+ * mountLogoMotion draws into) into the page's SVG icon link. `draw` brings `root` up to date; it is
+ * called while the tab is hidden, when the page's own animation frames stop. Returns a stop function.
+ * The bot is drawn 1.5x so it still shows at 16px. Safari ignores changing tab icons and keeps the still one.
+ */
+export function mountTabIcon(root: SVGGElement, draw: () => void, colors: LogoColors) {
+  const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"][type="image/svg+xml"]')
+  if (!icon) return () => {}
+  const still = icon.href
+  document.querySelector('link[rel="icon"][sizes]')?.remove()
+  const ser = new XMLSerializer()
+  const timer = setInterval(() => {
+    if (document.hidden) draw()
+    const g = root.cloneNode(true) as SVGGElement
+    g.removeAttribute('id')
+    g.setAttribute('transform', 'translate(8.3,17.7) scale(0.185)')
+    for (const c of Array.from(g.children)) {
+      const tr = c.getAttribute('transform') || ''
+      if (c.tagName === 'g' && tr.includes('rotate(')) c.setAttribute('transform', tr.replace(') ', ') scale(1.5) '))
+    }
+    icon.href =
+      'data:image/svg+xml,' +
+      encodeURIComponent(
+        `<svg xmlns="${NS}" viewBox="0 0 64 64" color="${colors.u}"><rect width="64" height="64" rx="14" fill="${colors.bg}"/>${ser.serializeToString(g)}</svg>`,
+      )
+  }, 125)
+  return () => {
+    clearInterval(timer)
+    icon.href = still
+  }
+}

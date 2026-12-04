@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { WORDMARK } from './Logo'
-import { mountLogoMotion } from './logoMotion'
+import { mountLogoMotion, mountTabIcon } from './logoMotion'
 
-// The horizontal logo with the bot playing its 14 s glow loop, for the header.
+// The horizontal logo with the bot playing its 14 s glow loop, for the header. The browser tab icon plays it too.
 // Use one instance per page. `?logo=<seconds>` in the URL freezes a frame (for checking the artwork).
 export function LogoPlay({ className = '' }: { className?: string }) {
   const symbol = useRef<SVGGElement>(null)
@@ -16,26 +16,23 @@ export function LogoPlay({ className = '' }: { className?: string }) {
     // Owner's call (2026-11-24): the logo always plays, even when the device asks for reduced motion.
 
     let raf = 0
-    let t0 = performance.now()
-    let pausedAt = 0
-    const tick = (now: number) => {
-      frame((now - t0) / 1000)
+    const t0 = performance.now()
+    const draw = () => frame((performance.now() - t0) / 1000)
+    const tick = () => {
+      draw()
       raf = requestAnimationFrame(tick)
     }
     const onVisibility = () => {
-      if (document.hidden) {
-        pausedAt = performance.now()
-        cancelAnimationFrame(raf)
-      } else {
-        t0 += performance.now() - pausedAt
-        raf = requestAnimationFrame(tick)
-      }
+      cancelAnimationFrame(raf)
+      if (!document.hidden) raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
     document.addEventListener('visibilitychange', onVisibility)
+    const stopTabIcon = mountTabIcon(root, draw, { u: '#EFE6D6', bot: '#E8B52F', bg: '#1D1B19' })
     return () => {
       cancelAnimationFrame(raf)
       document.removeEventListener('visibilitychange', onVisibility)
+      stopTabIcon()
     }
   }, [])
 
